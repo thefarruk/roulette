@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8">
 <title>Рулетка с камерой</title>
 <meta name="claude:search" content="Симулятор рулетки, где скорость барабана измеряет веб-камера по цветной метке. Человек раскручивает барабан пальцем, ставит шарик в любую точку бортика и запускает его, а программа по ходу вращения сужает прогноз до четырёх соседних чисел. Есть счётчик попаданий и проверка на 1000 спинов. Бордовое сукно, деревянное колесо, вид сверху. Физическая модель, roulette simulator.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Sofia+Sans:wght@400;600&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#4a0f1c;--deep:#33080f;--ink:#fff4e6;--soft:#e8c3b8;--hot:#ffe14d;--line:#7d2b3a}
@@ -53,6 +53,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--hot);margin:0}
 </main>
 <style>
 .cam{margin-bottom:18px}#cam{width:100%}#vb{position:relative;margin-top:10px;border-radius:10px;overflow:hidden;background:#000}#v{display:block;width:100%}#ov{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}#cs{margin-top:8px}
+#vb{max-width:calc(30vh*4/3);margin-inline:auto}
+@media(max-width:859px){#go{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);width:auto;z-index:5;box-shadow:0 6px 24px #0009}body{padding-bottom:170px}}
 .res{background:var(--deep);padding:30px 16px 36px}
 .res>div{max-width:1088px;margin:auto;display:grid;gap:34px 48px}
 h2{font-size:28px;margin-bottom:12px}
