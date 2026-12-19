@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Рулетка с камерой</title>
+<meta name="claude:search" content="Симулятор рулетки, где скорость барабана измеряет веб-камера по цветной метке. Человек раскручивает барабан пальцем, ставит шарик в любую точку бортика и запускает его, а программа по ходу вращения сужает прогноз до четырёх соседних чисел. Есть счётчик попаданий и проверка на 1000 спинов. Бордовое сукно, деревянное колесо, вид сверху. Физическая модель, roulette simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Sofia+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#4a0f1c;--deep:#33080f;--ink:#fff4e6;--soft:#e8c3b8;--hot:#ffe14d;--line:#7d2b3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Sofia Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.n{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+p{margin:0}button,input{font:inherit}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{max-width:1120px;margin:auto;padding:16px;display:grid;gap:14px 36px}
+h1{font-size:32px}
+#cast{display:flex;align-items:center;gap:14px;min-height:64px}
+#chips{display:flex;gap:5px;flex:none}
+#chips b{width:42px;height:54px;border-radius:6px;display:grid;place-items:center;font-size:29px;color:#fff;background:#16120f}
+#chips b.r{background:#c8202f}#chips b.z{background:#0f7a4a}
+#chips b.win{box-shadow:0 0 0 3px var(--hot)}
+#pc{font-size:40px;color:var(--hot)}
+#st{font-size:15px;color:var(--soft);line-height:1.25}
+#w{display:block;width:100%;aspect-ratio:1;max-width:min(100%,66vh);margin:auto;touch-action:none;cursor:grab}
+#go{width:100%;min-height:58px;border:0;border-radius:10px;background:var(--hot);color:#33080f;font-weight:600;font-size:20px;cursor:pointer}
+#go:disabled{background:var(--line);color:var(--soft);cursor:default}
+.tip{font-size:15px;color:var(--soft);text-align:center}
+.row{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot);margin:0}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+.seg button,.ghost{min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--deep);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:#33080f;border-color:var(--ink);font-weight:600}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center}.left{grid-row:1/3}.left .tip{margin-top:8px}}
+</style>
+<main>
+ <div class="left"><h1>Рулетка с камерой</h1>
+  <div id="cast" style="margin-top:10px"><div id="chips" class="n"></div><div><div id="pc" class="n"></div><div id="st" role="status"></div></div></div>
+  <canvas id="w" aria-label="Колесо рулетки: барабан крутится пальцем, шарик двигается по бортику"></canvas>
+  <p class="tip">Скорость барабана берётся с камеры. Шарик двигайте по бортику.</p>
+ </div>
+ <div>
+  <div class="cam"><button class="ghost" id="cam">Включить камеру</button><div id="vb" hidden><video id="v" playsinline muted></video><canvas id="ov"></canvas></div><p id="cs" class="tip">Наклейте на барабан яркую метку, например кусок цветного скотча.</p></div>
+  <button id="go">Запустить шарик</button>
+  <div class="row"><label for="sp">Скорость барабана</label><span><b id="spv"></b> об/мин</span></div>
+  <input id="sp" type="range" min="0" max="45" step="1">
+  <div class="row"><label for="fo">Сила броска</label><span><b id="fov"></b>%</span></div>
+  <input id="fo" type="range" min="0" max="100" step="1">
+  <div class="row"><span>Отскок шарика</span></div>
+  <div class="seg" id="seg"><button id="b3">Без отскока</button><button id="b0">Слабый</button><button id="b1">Обычный</button><button id="b2">Сильный</button></div>
+ </div>
+</main>
+<style>
+.cam{margin-bottom:18px}#cam{width:100%}#vb{position:relative;margin-top:10px;border-radius:10px;overflow:hidden;background:#000}#v{display:block;width:100%}#ov{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}#cs{margin-top:8px}
+.res{background:var(--deep);padding:30px 16px 36px}
+.res>div{max-width:1088px;margin:auto;display:grid;gap:34px 48px}
+h2{font-size:28px;margin-bottom:12px}
+.big{display:flex;gap:30px}.big .n{font-size:46px}.big p{font-size:15px;color:var(--soft);line-height:1.25}
+#hist{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0;min-height:36px}
+#hist b{width:36px;height:36px;border-radius:5px;display:grid;place-items:center;background:#16120f;font-size:18px}
+#hist b.r{background:#c8202f}#hist b.z{background:#0f7a4a}#hist b.ok{box-shadow:0 0 0 3px var(--hot)}
+.ghost{padding:0 18px;background:transparent}
+.bar{margin-bottom:12px}.bar div{display:flex;justify-content:space-between}.bar i{display:block;height:16px;background:var(--soft);border-radius:2px;margin-top:3px;transition:width .4s}
+.bar.top i{background:var(--hot)}.bar.rnd i{background:var(--line)}
+.note{font-size:15px;color:var(--soft);margin-top:14px;max-width:62ch}
+@media(min-width:860px){.res>div{grid-template-columns:1fr 1fr}}
+</style>
+<section class="res"><div>
+ <div><h2>Ваши спины в этом режиме</h2>
+  <div class="big"><div><div class="n" id="h1n"></div><p>попал прогноз<br>перед падением</p></div><div><div class="n" id="h0n"></div><p>попал прогноз<br>сразу после броска</p></div></div>
+  <div id="hist" class="n"></div><button class="ghost" id="clr">Обнулить счёт</button></div>
+ <div><h2>Проверка на 1000 спинов</h2><div id="bars"></div>
+  <button class="ghost" id="run">Прогнать ещё 1000</button>
+  <p class="note">Как часто шарик попадает в 4 выбранных числа. Сила броска берётся с ползунка, а рука каждый раз ошибается на несколько процентов; прогноз силу не знает и измеряет её по движению шарика. «Без отскока» — идеальное колесо: шарик не прыгает и всегда срывается почти одинаково, в жизни так не бывает. Физика условная: у настоящего стола другие трение, наклон и отскок, поэтому эти проценты к нему не относятся.</p></div>
+</div></section>
+<script>
+{
+const $=i=>document.getElementById(i),TAU=Math.PI*2,N=37,S=TAU/N;
+const ORD=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const cls=n=>n===0?'z':RED.has(n)?'r':'';
+const mod=(a,m)=>((a%m)+m)%m;
+const gs=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random());
+// Модель: замедление шарика a+b*v^2, срыв с бортика при скорости vc
+const A=.22,B=.015,VC=2.6,FT=1.5,FA=2,HOP=1.5,SB=m=>BNC[m].sb??.05,SC=m=>BNC[m].sc??.04;
+const BNC=[{sd:2.5,u:.1},{sd:4.5,u:.3},{sd:7,u:.55},{sd:.4,u:0,sb:.01,sc:.004}];
+const dropT=(v,b,c)=>v<=c?0:(Math.atan(v*Math.sqrt(b/A))-Math.atan(c*Math.sqrt(b/A)))/Math.sqrt(A*b);
+const dropD=(v,b,c)=>v<=c?0:Math.log((A+b*v*v)/(A+b*c*c))/(2*b);
+const velAt=(v0,b,t)=>Math.sqrt(A/b)*Math.tan(Math.atan(v0*Math.sqrt(b/A))-Math.sqrt(A*b)*t);
+const errAt=t=>.04/(1+1.5*t);
+const P=500,Z=Array.from({length:P},()=>[gs(),gs(),gs()]);
+const kern=BNC.map(k=>{const a=[];let s=0;for(let i=0;i<N;i++){const d=Math.min(i,N-i);s+=a[i]=Math.exp(-(d*d)/(2*k.sd*k.sd))}return a.map(x=>x/s*(1-k.u)+k.u/N)});
+function predict(ball,v,rot,w,dir,t,bn){
+  const e=errAt(t),h=new Float64Array(N),o=new Float64Array(N);
+  for(const z of Z){const vv=v*(1+e*z[0]),b=B*(1+SB(bn)*z[1]),c=VC+SC(bn)*z[2];
+    const T=dropT(vv,b,c)+FT,rel=ball+dir*(dropD(vv,b,c)+FA)-(rot+w*T);h[mod(Math.round(rel/S),N)]+=1/P}
+  for(let i=0;i<N;i++)if(h[i])for(let j=0;j<N;j++)o[(i+j)%N]+=h[i]*kern[bn][j];
+  let best=0,bp=-1;for(let i=0;i<N;i++){const s=o[i]+o[(i+1)%N]+o[(i+2)%N]+o[(i+3)%N];if(s>bp){bp=s;best=i}}
+  return{o,best,p:bp};
+}
+function newSpin(ball,rot,w,dir,bn){
+  const v0=(10.5+3*F/100)*(1+.03*gs()),b=B*(1+SB(bn)*gs()),c=VC+SC(bn)*gs(),k=BNC[bn],td=dropT(v0,b,c);
+  const sc=Math.random()<k.u?Math.floor(Math.random()*N)-18:Math.round(gs()*k.sd);
+  const bd=ball+dir*dropD(v0,b,c),nom=(bd+dir*FA-(rot+w*(td+FT)))/S;
+  return{ball,rot,w,dir,bn,v0,b,c,td,bd,nom,fin:Math.round(nom)+sc,e:gs(),win:mod(Math.round(nom)+sc,N)};
+}
+const seen=(s,t)=>{const v=velAt(s.v0,s.b,t),ball=s.ball+s.dir*dropD(s.v0,s.b,v);return predict(ball,v*(1+errAt(t)*s.e),s.rot+s.w*t,s.w,s.dir,t,s.bn)};
+const hit=(p,i)=>mod(i-p.best,N)<4;
+
+let F=50,cam=null,R=.4,W=-1.9,ballA=-.7,bn=1,mode='idle',s=null,t0=0,cur=null,first=null,lastP=0,drag=null,log=[];
+try{const d=JSON.parse(localStorage.getItem('rltc')||'{}');if(Array.isArray(d.log))log=d.log;if(d.bn>=0&&d.bn<4)bn=d.bn;if(Number.isFinite(d.W))W=d.W;if(Number.isFinite(d.F))F=d.F}catch{}
+const save=()=>{try{localStorage.setItem('rltc',JSON.stringify({log:log.slice(-200),bn,W,F}))}catch{}};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+const cv=$('w'),g=cv.getContext('2d');let Q=300;
+const ro=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio||1,2),c=cv.clientWidth;cv.width=cv.height=c*d;Q=c*d/2;draw()});
+const disc=(r,f)=>{g.beginPath();g.arc(0,0,r*Q,0,TAU);g.fillStyle=f;g.fill()};
+const lg=(a,b,r)=>{const q=g.createLinearGradient(-r*Q,-r*Q,r*Q,r*Q);q.addColorStop(0,a);q.addColorStop(1,b);return q};
+const sect=(r0,r1,a,b,f)=>{g.beginPath();g.arc(0,0,r1*Q,a,b);g.arc(0,0,r0*Q,b,a,true);g.closePath();g.fillStyle=f;g.fill()};
+let bx={a:0,r:.89};
+function draw(){
+  g.setTransform(1,0,0,1,Q,Q);g.clearRect(-Q,-Q,2*Q,2*Q);
+  disc(.995,'#2a060c');disc(.98,lg('#a8623a','#5a2a17',.98));disc(.935,lg('#3d1a0e','#7a4026',.93));disc(.85,lg('#8a4a2b','#4c2212',.85));
+  for(let i=0;i<8;i++){g.save();g.rotate(i*TAU/8+.2);g.translate(.785*Q,0);if(i%2)g.rotate(Math.PI/2);g.beginPath();g.moveTo(-.036*Q,0);g.lineTo(0,-.013*Q);g.lineTo(.036*Q,0);g.lineTo(0,.013*Q);g.closePath();g.fillStyle='#f0d9a8';g.fill();g.restore()}
+  g.save();g.rotate(R);disc(.725,'#d9b36a');
+  g.textAlign='center';g.textBaseline='middle';g.font=`800 ${.062*Q}px "Sofia Sans Condensed",sans-serif`;
+  const mx=cur?Math.max(...cur.o):0;
+  for(let i=0;i<N;i++){const a=i*S-S/2,n=ORD[i],f=n===0?'#0f7a4a':RED.has(n)?'#c8202f':'#16120f';
+    sect(.6,.715,a+.006,a+S-.006,f);sect(.47,.592,a+.01,a+S-.01,n===0?'#0a5a36':RED.has(n)?'#8f1521':'#0b0907');
+    g.save();g.rotate(i*S);g.translate(.657*Q,0);g.rotate(Math.PI/2);g.fillStyle='#fff';g.fillText(n,0,0);g.restore()}
+  disc(.46,lg('#9a5732','#54260f',.46));
+  if(cur)for(let i=0;i<N;i++){const on=mod(i-cur.best,N)<4;sect(.17,.17+.275*cur.o[i]/Math.max(mx,.06),i*S-S/2+.012,i*S+S/2-.012,on?'#ffe14d':'#e8c3b8')}
+  if(cur){const a=cur.best*S-S/2;sect(.727,.755,a,a+4*S,'#ffe14d')}
+  disc(.15,lg('#f6dfa6','#a97b32',.15));g.fillStyle='#8a6026';for(let i=0;i<4;i++){g.rotate(TAU/4);g.fillRect(.02*Q,-.012*Q,.1*Q,.024*Q)}disc(.05,lg('#fff3cf','#c99a4a',.05));
+  g.restore();
+  if(mode==='idle'){g.beginPath();g.arc(Math.cos(ballA)*.89*Q,Math.sin(ballA)*.89*Q,.058*Q,0,TAU);g.lineWidth=.011*Q;g.strokeStyle='#ffe14d';g.stroke()}
+  const x=Math.cos(bx.a)*bx.r*Q,y=Math.sin(bx.a)*bx.r*Q;
+  g.beginPath();g.arc(x+.012*Q,y+.016*Q,.03*Q,0,TAU);g.fillStyle='#0007';g.fill();
+  const q=g.createRadialGradient(x-.01*Q,y-.012*Q,0,x,y,.032*Q);q.addColorStop(0,'#fff');q.addColorStop(1,'#cfc6ba');g.beginPath();g.arc(x,y,.03*Q,0,TAU);g.fillStyle=q;g.fill();
+}
+const say=(p,txt)=>{$('chips').innerHTML=[0,1,2,3].map(j=>{const n=p?ORD[(p.best+j)%N]:'?';return`<b class="${p?cls(n):''}${p&&mode==='done'&&n===ORD[s.win]?' win':''}">${n}</b>`}).join('');$('pc').textContent=p?Math.round(p.p*100)+'%':'';$('st').textContent=txt};
+function score(){
+  const L=log.filter(x=>(x.m??1)===bn),k=L.length,a=L.filter(x=>x.l).length,b=L.filter(x=>x.f).length;
+  $('h1n').textContent=`${a} из ${k}`;$('h0n').textContent=`${b} из ${k}`;
+  $('hist').innerHTML=k?L.slice(-14).reverse().map(x=>`<b class="${cls(x.n)}${x.l?' ok':''}">${+x.n}</b>`).join(''):'<span style="font:15px Sofia Sans,sans-serif;color:var(--soft)">Здесь появятся выпавшие числа. Попадания обведены жёлтым.</span>';
+}
+function ctl(){$('sp').value=$('spv').textContent=Math.round(Math.abs(W)*60/TAU);for(let i=0;i<4;i++)$('b'+i).setAttribute('aria-pressed',i===bn);
+  const z=mode==='spin';$('go').disabled=z;$('sp').disabled=z||!!cam;$('fo').value=F;$('fov').textContent=F;$('fo').disabled=z;for(let i=0;i<4;i++)$('b'+i).disabled=z;$('go').textContent=z?'Шарик крутится':mode==='done'?'Новый спин':'Запустить шарик'}
+let prev=performance.now();
+function tick(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  if(mode==='spin'){
+    const t=(now-t0)/1000;R=s.rot+s.w*t;
+    if(t<s.td){
+      bx={a:s.ball+s.dir*dropD(s.v0,s.b,velAt(s.v0,s.b,t)),r:.89};
+      if(t>.5&&now-lastP>220){lastP=now;cur=seen(s,t);if(!first)first=cur;say(cur,t<s.td*.45?'Шарик разогнан, прогноз грубый':'Шарик замедляется, прогноз сужается')}
+    }else if(t<s.td+FT){
+      if(!s.lock){s.lock=1;cur=seen(s,s.td-.02);say(cur,'Прогноз закрыт, шарик падает')}
+      const u=t-s.td,d=2*(VC*FT-FA)/(FT*FT);bx={a:s.bd+s.dir*(VC*u-d*u*u/2),r:.89-.26*(u/FT)**2};
+    }else if(t<s.td+FT+HOP){
+      const u=(t-s.td-FT)/HOP,k=1-(1-u)**2;bx={a:R+(s.nom+(s.fin-s.nom)*k)*S,r:.63-.1*k+Math.abs(Math.sin(u*Math.PI*3))*.11*(1-u)};
+    }else{
+      mode='done';const n=ORD[s.win],l=hit(cur,s.win);log.push({n,l,m:bn,f:hit(first,s.win)});save();score();ctl();
+      const d=mod(s.win-cur.best,N),far=d<4?0:Math.min(d-3,N-d);say(cur,`Выпало ${n}. `+(l?'Прогноз попал.':`Мимо на ${far} ${far===1?'ячейку':far<5?'ячейки':'ячеек'}.`));
+    }
+  }else if(!drag||drag.k!=='w'){if(!calm)R+=W*dt}
+  if(mode==='done')bx={a:R+s.win*S,r:.53};
+  if(mode==='idle')bx={a:ballA,r:.89};
+  draw();requestAnimationFrame(tick);
+}
+function idle(){mode='idle';cur=first=null;say(null,'Поставьте шарик, раскрутите барабан и запускайте');ctl()}
+$('go').onclick=()=>{
+  if(mode==='done')return idle();
+  if(mode!=='idle')return;drag=null;
+  s=newSpin(ballA,R,W,W>0?-1:1,bn);mode='spin';t0=performance.now();cur=first=null;lastP=0;say(null,'Бросок. Программа измеряет скорость');ctl()};
+const at=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;return{a:Math.atan2(y,x),r:Math.hypot(x,y)}};
+cv.onpointerdown=e=>{if(mode==='spin')return;const p=at(e);if(p.r>1.02)return;cv.setPointerCapture(e.pointerId);
+  if(p.r>.78){if(mode==='done')idle();drag={k:'b'};ballA=p.a}else if(!cam)drag={k:'w',a:p.a,t:e.timeStamp,v:0}};
+cv.onpointermove=e=>{if(!drag)return;const p=at(e);if(drag.k==='b'){ballA=p.a;return}
+  const d=mod(p.a-drag.a+Math.PI,TAU)-Math.PI,dt=Math.max(1,e.timeStamp-drag.t)/1000;R+=d;drag.v=drag.v*.6+d/dt*.4;drag.a=p.a;drag.t=e.timeStamp};
+cv.onpointerup=cv.onpointercancel=e=>{if(drag&&drag.k==='w'){const m=45*TAU/60;W=e.timeStamp-drag.t>90?0:Math.max(-m,Math.min(m,drag.v));ctl();save()}drag=null};
+$('sp').oninput=e=>{W=(W>0?1:-1)*e.target.value*TAU/60||-1e-6;ctl();save()};
+function batch(){
+  const c=[0,0,0],M=1000;
+  for(let i=0;i<M;i++){const w=W||-1e-6,q=newSpin(Math.random()*TAU,Math.random()*TAU,w,w>0?-1:1,bn);[.5,q.td*.5,q.td-.02].forEach((t,j)=>{if(hit(seen(q,t),q.win))c[j]++})}
+  const v=[...c.map(x=>x/M*100),400/37],L=['Прогноз сразу после броска','Прогноз в середине вращения','Прогноз перед самым падением','Четыре числа наугад'],mx=Math.max(bn===3?100:40,...v);
+  $('bars').innerHTML=v.map((x,i)=>`<div class="bar ${i===2?'top':i===3?'rnd':''}"><div><span>${L[i]}</span><b>${x.toFixed(1).replace('.',',')}%</b></div><i style="width:${x/mx*100}%"></i></div>`).join('');
+  return v}
+for(let i=0;i<4;i++)$('b'+i).onclick=()=>{bn=i;if(mode==='done')idle();ctl();save();score();batch()};
+$('run').onclick=batch;$('clr').onclick=()=>{log=log.filter(x=>(x.m??1)!==bn);save();score()};
+
+$('fo').oninput=e=>{F=+e.target.value;ctl();save()};
+const vid=$('v'),ov=$('ov'),og2=ov.getContext('2d'),oc=document.createElement('canvas'),og=oc.getContext('2d',{willReadFrequently:true});
+let OW=160,OH=120,cen=null,col=null,pick='center',hist=[],prevA=null,acc=0,seenT=0;
+const msg=t=>{$('cs').textContent=t};
+$('cam').onclick=async()=>{
+  if(cam){cam.getTracks().forEach(t=>t.stop());cam=null;$('vb').hidden=true;$('cam').textContent='Включить камеру';msg('Камера выключена');ctl();return}
+  try{cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:640},height:{ideal:480}},audio:false})}
+  catch(e){cam=null;msg('Камера недоступна. Разрешите доступ к камере в браузере и откройте файл в Chrome на компьютере.');return}
+  vid.srcObject=cam;try{await vid.play()}catch{}
+  OH=Math.round(OW*(vid.videoHeight||480)/(vid.videoWidth||640));oc.width=OW;oc.height=OH;
+  $('vb').hidden=false;$('cam').textContent='Выключить камеру';cen=col=null;pick='center';hist=[];prevA=null;
+  msg('Нажмите на видео в центр барабана');ctl();requestAnimationFrame(camLoop)};
+ov.onpointerdown=e=>{const r=ov.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  if(pick!=='mark'){cen={x,y};col=null;pick='mark';msg('Теперь нажмите на цветную метку на барабане');return}
+  og.drawImage(vid,0,0,OW,OH);const px=Math.min(OW-3,Math.max(0,Math.round(x*(OW-1))-1)),py=Math.min(OH-3,Math.max(0,Math.round(y*(OH-1))-1)),d=og.getImageData(px,py,3,3).data,c=[0,0,0];
+  for(let i=0;i<d.length;i+=4){c[0]+=d[i];c[1]+=d[i+1];c[2]+=d[i+2]}col=c.map(v=>v/9);pick='done';hist=[];prevA=null;msg('Метка выбрана. Раскрутите барабан')};
+function camLoop(){
+  if(!cam)return;
+  const ww=ov.clientWidth,hh=ov.clientHeight;if(ov.width!==ww||ov.height!==hh){ov.width=ww;ov.height=hh}
+  og2.clearRect(0,0,ww,hh);og2.strokeStyle='#ffe14d';og2.lineWidth=3;
+  if(cen){const x=cen.x*ww,y=cen.y*hh;og2.beginPath();og2.moveTo(x-12,y);og2.lineTo(x+12,y);og2.moveTo(x,y-12);og2.lineTo(x,y+12);og2.stroke()}
+  if(col&&vid.readyState>=2){
+    og.drawImage(vid,0,0,OW,OH);const d=og.getImageData(0,0,OW,OH).data,now=performance.now();let n=0,sx=0,sy=0;
+    for(let i=0,p=0;i<d.length;i+=4,p++){const a=d[i]-col[0],b=d[i+1]-col[1],c=d[i+2]-col[2];if(a*a+b*b+c*c<3600){n++;sx+=p%OW;sy+=p/OW|0}}
+    if(n>=3){
+      const mx=sx/n,my=sy/n,an=Math.atan2(my-cen.y*(OH-1),mx-cen.x*(OW-1));
+      if(prevA!==null&&now-seenT<500)acc+=mod(an-prevA+Math.PI,TAU)-Math.PI;else hist=[];
+      prevA=an;seenT=now;hist.push([now/1000,acc]);while(hist[0][0]<now/1000-1.5)hist.shift();
+      og2.beginPath();og2.arc(mx/(OW-1)*ww,my/(OH-1)*hh,14,0,TAU);og2.stroke();
+      if(hist.length>=8&&hist[hist.length-1][0]-hist[0][0]>.6){
+        let st=0,sa=0,stt=0,sta=0;const k=hist.length;for(const[t,a]of hist){st+=t;sa+=a;stt+=t*t;sta+=t*a}
+        const w=(k*sta-st*sa)/(k*stt-st*st),rpm=Math.abs(w)*60/TAU,m=45*TAU/60;
+        if(mode!=='spin'){W=rpm<.5?-1e-6:Math.max(-m,Math.min(m,w));ctl()}
+        msg(rpm<.5?'Камера: барабан стоит':`Камера: ${rpm.toFixed(1).replace('.',',')} об/мин, ${w>0?'по часовой':'против часовой'}`)}
+    }else if(now-seenT>500)msg('Метка потеряна. Нажмите на центр и на метку заново');
+  }
+  requestAnimationFrame(camLoop)}
+idle();score();batch();ro.observe(cv);requestAnimationFrame(tick);
+}
+</script></body></html>
